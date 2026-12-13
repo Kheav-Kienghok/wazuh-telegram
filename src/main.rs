@@ -1,18 +1,43 @@
 use serde_json::{json, Value};
 use std::{env, fs, process, time::Duration};
 
+const CREDENTIALS_FILE: &str = "/var/ossec/etc/telegram.conf";
+
 fn esc(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+fn credentials() -> Option<(String, String)> {
+    let raw = fs::read_to_string(CREDENTIALS_FILE).ok()?;
+    let mut token = None;
+    let mut chat = None;
+    for line in raw.lines() {
+        if let Some((k, v)) = line.split_once('=') {
+            match k.trim() {
+                "TOKEN" => token = Some(v.trim().to_string()),
+                "CHAT_ID" => chat = Some(v.trim().to_string()),
+                _ => {}
+            }
+        }
+    }
+    Some((token?, chat?))
 }
 
 fn main() {
     let args: Vec<String> = env::args().collect();
-    if args.len() < 4 {
-        eprintln!("usage: custom-telegram <alert_file> <chat_id> <hook_url>");
+    if args.len() < 2 {
+        eprintln!("usage: custom-telegram <alert_file> [chat_id] [hook_url]");
         process::exit(1);
     }
+
+    let (chat_id, hook_url) = match credentials() {
+        Some((token, chat)) => (chat, format!("https://api.telegram.org/bot{token}/sendMessage")),
+        None if args.len() >= 4 => (args[2].clone(), args[3].clone()),
+        None => {
+            eprintln!("no credentials: create {CREDENTIALS_FILE} or pass chat_id and hook_url");
+            process::exit(1);
+        }
+    };
 
     let raw = fs::read_to_string(&args[1]).unwrap_or_else(|e| {
         eprintln!("read alert: {e}");
@@ -36,16 +61,16 @@ fn main() {
         .collect();
 
     let text = format!(
-        "🚨 <b>Wazuh Alert — Level {level}</b>\n<b>Agent:</b> {}\n<b>Rule {id}:</b> {}\n<pre><code>{}</code></pre>",
+        "🚨 <b>Wazuh Alert — Level {level}</b>\n<b>Agent:</b> {}\n<b>Rule {id}:</b> {}\n\n<pre><code>{}</code></pre>",
         esc(agent),
         esc(desc),
         esc(&log)
     );
 
-    let res = ureq::post(&args[3])
+    let res = ureq::post(&hook_url)
         .timeout(Duration::from_secs(10))
         .send_json(json!({
-            "chat_id": args[2],
+            "chat_id": chat_id,
             "text": text,
             "parse_mode": "HTML"
         }));
@@ -53,5 +78,15 @@ fn main() {
     if let Err(e) = res {
         eprintln!("telegram: {e}");
         process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::esc;
+
+    #[test]
+    fn escapes_html() {
+        assert_eq!(esc("<a> & b"), "&lt;a&gt; &amp; b");
     }
 }

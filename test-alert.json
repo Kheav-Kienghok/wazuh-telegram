@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-13T10:02:07","rule":{"id":"40112","level":12,"description":"Multiple authentication failures followed by a success."},"agent":{"name":"database-01","ip":"10.0.7.11"},"full_log":"02 10:02:07 db-01.internal.ebc.edu.kh sshd[2746470]: Accepted password for ubuntu from 10.255.242.134 port 39070 ssh2"}
