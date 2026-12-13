@@ -2,7 +2,9 @@ use serde_json::{json, Value};
 use std::{env, fs, process, time::Duration};
 
 fn esc(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 fn main() {
@@ -34,7 +36,7 @@ fn main() {
         .collect();
 
     let text = format!(
-        "🚨 <b>Wazuh Alert — Level {level}</b>\nAgent: {}\nRule {id}: {}\n\n<pre><code>{}</code></pre>",
+        "🚨 <b>Wazuh Alert — Level {level}</b>\n<b>Agent:</b> {}\n<b>Rule {id}:</b> {}\n<pre><code>{}</code></pre>",
         esc(agent),
         esc(desc),
         esc(&log)
