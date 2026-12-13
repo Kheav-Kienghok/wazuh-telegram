@@ -61,7 +61,7 @@ fn main() {
         .collect();
 
     let text = format!(
-        "🚨 <b>Wazuh Alert — Level {level}</b>\n<b>Agent:</b> {}\n<b>Rule {id}:</b> {}\n\n<pre><code>{}</code></pre>",
+        "🚨 <b>Wazuh Alert — Level {level}</b>\n<b>Agent:</b> {}\n<b>Rule {id}:</b> {}\n<pre><code class=\"language-log\">{}</code></pre>",
         esc(agent),
         esc(desc),
         esc(&log)
