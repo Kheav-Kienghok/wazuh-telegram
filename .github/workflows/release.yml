@@ -1,0 +1,21 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: rustup target add x86_64-unknown-linux-musl
+      - run: cargo build --release --target x86_64-unknown-linux-musl
+      - run: cp target/x86_64-unknown-linux-musl/release/custom-telegram .
+      - run: sha256sum custom-telegram > custom-telegram.sha256
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            custom-telegram
+            custom-telegram.sha256
